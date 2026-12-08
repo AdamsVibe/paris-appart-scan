@@ -75,6 +75,20 @@ Aucun autre champ n'est accepté : une faute de frappe fait échouer le build au
 
 Chaque rapport reste une page (`/scans/2026-12-08/`). L'accueil les liste du plus récent au plus ancien. La page « Toutes les annonces » réunit toutes les lignes, sans dédoublonner : une fiche revue au scan suivant apparaît deux fois, avec la date de chaque passage.
 
+## Zones
+
+Le site range chaque annonce dans une zone à partir de `arrondissement`. Ce classement n'est pas écrit dans le JSON du scan. Il se règle dans [`data/zones.json`](data/zones.json) : l'ordre du fichier est l'ordre d'affichage. Une zone dont `arrondissements` vaut `null` reçoit tous les arrondissements non cités dans les zones précédentes.
+
+Réglage actuel :
+
+| Zone | Arrondissements |
+| --- | --- |
+| Paris Centre | 1er, 2e, 3e, 4e |
+| Autour du centre | 9e, 10e, 11e, 13e |
+| Reste de Paris | tous les autres |
+
+Sur chaque rapport, les annonces restent groupées par ameublement à l'intérieur de la zone, non meublé d'abord.
+
 Commit du fichier JSON sur `main` (ou via une pull request). Aucune page HTML à éditer.
 
 ## Déploiement

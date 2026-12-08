@@ -16,7 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCANS_DIR = ROOT / "data" / "scans"
+ZONES_PATH = ROOT / "data" / "zones.json"
 ASSETS_DIR = ROOT / "assets"
+MAP_PATH = ASSETS_DIR / "paris-arrondissements.png"
 SCHEMA_PATH = ROOT / "data" / "scan.schema.json"
 SITE = ROOT / "_site"
 BASE_URL = "https://adamsvibe.github.io/paris-appart-scan/"
@@ -83,6 +85,9 @@ ANNONCE_REQUIRED = {
 
 class ScanError(Exception):
     pass
+
+
+ZONES: list[dict] = []
 
 
 def esc(value: object) -> str:
@@ -500,6 +505,98 @@ def counts_by_meuble(annonces: list[dict]) -> dict[str, int]:
     return counts
 
 
+def load_zones() -> list[dict]:
+    if not ZONES_PATH.is_file():
+        raise ScanError(f"Fichier introuvable : {ZONES_PATH.relative_to(ROOT)}")
+    try:
+        raw = json.loads(ZONES_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ScanError(f"zones.json : JSON invalide ({exc})") from exc
+    zones_raw = raw.get("zones") if isinstance(raw, dict) else None
+    if not isinstance(zones_raw, list) or not zones_raw:
+        raise ScanError("zones.json : liste « zones » obligatoire")
+    zones = []
+    seen_ids: set[str] = set()
+    claimed: set[int] = set()
+    catch_all = 0
+    for index, zone in enumerate(zones_raw):
+        where = f"zones.json zones[{index}]"
+        if not isinstance(zone, dict):
+            raise ScanError(f"{where} : objet attendu")
+        zone_id = zone.get("id")
+        titre = zone.get("titre")
+        court = zone.get("court")
+        numbers = zone.get("arrondissements")
+        if not isinstance(zone_id, str) or not zone_id.isascii() or not zone_id.replace("-", "").isalnum():
+            raise ScanError(f"{where}.id : identifiant simple, ex. centre")
+        if zone_id in seen_ids:
+            raise ScanError(f"{where}.id : doublon {zone_id}")
+        seen_ids.add(zone_id)
+        if not isinstance(titre, str) or not titre.strip():
+            raise ScanError(f"{where}.titre : texte obligatoire")
+        if not isinstance(court, str) or not court.strip():
+            raise ScanError(f"{where}.court : texte obligatoire")
+        autres = numbers is None
+        nums: list[int] = []
+        if autres:
+            catch_all += 1
+        elif isinstance(numbers, list) and numbers:
+            for number in numbers:
+                if isinstance(number, bool) or not isinstance(number, int) or not 1 <= number <= 20:
+                    raise ScanError(f"{where}.arrondissements : entiers de 1 à 20")
+                if number in claimed:
+                    raise ScanError(f"{where} : l'arrondissement {number} est déjà dans une zone")
+                claimed.add(number)
+                nums.append(number)
+        else:
+            raise ScanError(f"{where}.arrondissements : liste d'entiers, ou null pour le reste")
+        zones.append(
+            {
+                "id": zone_id,
+                "titre": titre.strip(),
+                "court": court.strip(),
+                "autres": autres,
+                "nums": nums,
+            }
+        )
+    if catch_all != 1:
+        raise ScanError("zones.json : une seule zone doit avoir arrondissements null")
+    return zones
+
+
+def zone_for(arrondissement: int) -> dict:
+    for zone in ZONES:
+        if not zone["autres"] and arrondissement in zone["nums"]:
+            return zone
+    for zone in ZONES:
+        if zone["autres"]:
+            return zone
+    raise ScanError(f"Aucune zone pour l'arrondissement {arrondissement}")
+
+
+def liste_fr(items: list[str]) -> str:
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " et " + items[-1]
+
+
+def zone_arrondissements(zone: dict) -> str:
+    if not zone["autres"]:
+        return liste_fr([arr_label(number) for number in zone["nums"]])
+    claimed = {number for item in ZONES if not item["autres"] for number in item["nums"]}
+    others = [arr_label(number) for number in range(1, 21) if number not in claimed]
+    return ", ".join(others) + ", et tout autre arrondissement"
+
+
+def counts_by_zone(annonces: list[dict]) -> dict[str, int]:
+    counts = {zone["id"]: 0 for zone in ZONES}
+    for annonce in annonces:
+        counts[zone_for(annonce["arrondissement"])["id"]] += 1
+    return counts
+
+
 def badges_html(annonces: list[dict]) -> str:
     counts = counts_by_meuble(annonces)
     parts = []
@@ -538,17 +635,43 @@ def render_home(scans: list[dict]) -> str:
                 if isinstance(resume, str) and resume.strip()
                 else ""
             )
+            zone_counts = counts_by_zone(scan["annonces"])
+            zone_links = "".join(
+                "<li>"
+                f'<a href="scans/{scan["date"]}/#zone-{zone["id"]}">'
+                f'{esc(zone["court"])} {zone_counts[zone["id"]]}</a></li>'
+                for zone in ZONES
+            )
             items.append(
                 "<li>"
-                f'<a class="scan-card" href="scans/{scan["date"]}/">'
-                f'<time datetime="{scan["date"]}">{esc(date_fr(scan["date"]))}</time>'
-                f'<span class="scan-count">{esc(n_label(count, "annonce", "annonces"))}</span>'
-                f'<span class="scan-badges">{badges_html(scan["annonces"])}</span>'
+                '<article class="scan-card">'
+                f'<h3 class="scan-date"><a href="scans/{scan["date"]}/">'
+                f'<time datetime="{scan["date"]}">{esc(date_fr(scan["date"]))}</time></a></h3>'
+                f'<p class="scan-count">{esc(n_label(count, "annonce", "annonces"))}</p>'
+                f'<p class="scan-badges">{badges_html(scan["annonces"])}</p>'
                 f"{resume_html}"
-                '<span class="scan-go">Voir le rapport</span>'
-                "</a></li>"
+                f'<ul class="zone-counts">{zone_links}</ul>'
+                f'<a class="scan-go" href="scans/{scan["date"]}/">Voir le rapport</a>'
+                "</article></li>"
             )
         report_list = f'<ol class="scan-list">{"".join(items)}</ol>'
+
+    legend = "".join(
+        "<li>"
+        f"<h3>{esc(zone['titre'])}</h3>"
+        f"<p>{esc(zone_arrondissements(zone))}</p>"
+        "</li>"
+        for zone in ZONES
+    )
+    carte = f"""
+    <section class="zones-panel" aria-labelledby="titre-zones">
+      <h2 id="titre-zones" class="sr-only">Zones</h2>
+      <figure class="carte">
+        <img src="assets/paris-arrondissements.png" width="316" height="316" alt="Carte des arrondissements de Paris, du 1er au 20e.">
+      </figure>
+      <ol class="zone-legend">{legend}</ol>
+    </section>
+"""
 
     body = f"""
     <section class="hero">
@@ -563,6 +686,7 @@ def render_home(scans: list[dict]) -> str:
       </ul>
       <p class="hero-actions"><a class="button" href="annonces/">Toutes les annonces</a></p>
       <ul class="stats">{"".join(stats)}</ul>
+      {carte}
     </section>
     <section class="block" aria-labelledby="titre-rapports">
       <h2 id="titre-rapports">Rapports</h2>
@@ -600,29 +724,46 @@ def render_scan(scan: dict) -> str:
         else ""
     )
 
+    zone_counts = counts_by_zone(annonces)
+    jump = "".join(
+        f'<a href="#zone-{zone["id"]}">{esc(zone["court"])} {zone_counts[zone["id"]]}</a>'
+        for zone in ZONES
+    )
     sections = []
-    for key in MEUBLES:
-        group = [annonce for annonce in annonces if annonce["meuble"] == key]
-        if not group:
-            continue
-        rows = [
-            annonce_row(annonce, scan, show_meuble=False, show_scan=False, depth=2)
-            for annonce in group
+    for zone in ZONES:
+        group_all = [
+            annonce
+            for annonce in annonces
+            if zone_for(annonce["arrondissement"])["id"] == zone["id"]
         ]
-        title = MEUBLE_SECTION[key]
-        sections.append(
-            "<section class=\"block\">"
-            f"<h2>{esc(title)} <span class=\"section-count\">{len(group)}</span></h2>"
-            + table(
-                rows,
-                caption=f"Annonces « {title} » du {when}",
-                show_meuble=False,
-                show_scan=False,
+        blocks = []
+        for key in MEUBLES:
+            group = [annonce for annonce in group_all if annonce["meuble"] == key]
+            if not group:
+                continue
+            rows = [
+                annonce_row(annonce, scan, show_meuble=False, show_scan=False, depth=2)
+                for annonce in group
+            ]
+            title = MEUBLE_SECTION[key]
+            blocks.append(
+                f"<h3>{esc(title)} <span class=\"section-count\">{len(group)}</span></h3>"
+                + table(
+                    rows,
+                    caption=f"Annonces « {title} », {zone['titre']}, du {when}",
+                    show_meuble=False,
+                    show_scan=False,
+                )
             )
+        if not blocks:
+            blocks.append('<p class="empty">Aucune annonce dans cette zone.</p>')
+        sections.append(
+            f'<section class="block zone-block" id="zone-{zone["id"]}">'
+            f"<h2>{esc(zone['titre'])} <span class=\"section-count\">{len(group_all)}</span></h2>"
+            f"<p class=\"zone-arr\">{esc(zone_arrondissements(zone))}</p>"
+            + "".join(blocks)
             + "</section>"
         )
-    if not sections:
-        sections.append('<p class="empty">Ce rapport ne contient aucune annonce.</p>')
 
     body = f"""
     <nav class="breadcrumb" aria-label="Fil d'Ariane">
@@ -636,6 +777,7 @@ def render_scan(scan: dict) -> str:
       <p class="lede">{esc(n_label(len(annonces), "annonce", "annonces"))}. {esc(fourchette)}</p>
       {resume_html}
       <p class="scan-badges">{badges_html(annonces)}</p>
+      <nav class="zone-jump" aria-label="Zones de ce rapport">{jump}</nav>
       <p class="hero-actions"><a class="button button-ghost" href="../../annonces/?scan={scan["date"]}">Filtrer ces annonces</a></p>
     </header>
     <div class="meta-grid">
@@ -811,6 +953,15 @@ def check_site(scans: list[dict]) -> None:
                 raise ScanError(f"Lien absent du site : {annonce['lien']}")
         if "< 300" in html_page or "< 300" in combined:
             raise ScanError("Un « < » n'a pas été échappé")
+        zone_counts = counts_by_zone(scan["annonces"])
+        if sum(zone_counts.values()) != len(scan["annonces"]):
+            raise ScanError(f"{scan['date']} : les zones ne couvrent pas toutes les annonces")
+        for zone in ZONES:
+            anchor = f'id="zone-{zone["id"]}"'
+            link = f'href="scans/{scan["date"]}/#zone-{zone["id"]}"'
+            label = f'{zone["court"]} {zone_counts[zone["id"]]}'
+            if anchor not in html_page or link not in home or label not in home:
+                raise ScanError(f"{scan['date']} : zone {zone['titre']} absente")
     if positions != sorted(positions):
         raise ScanError("Les rapports ne sont pas triés du plus récent au plus ancien")
     expected = sum(len(scan["annonces"]) for scan in scans)
@@ -825,6 +976,10 @@ def check_site(scans: list[dict]) -> None:
 
 
 def build() -> list[dict]:
+    global ZONES
+    if not MAP_PATH.is_file():
+        raise ScanError(f"Image manquante : {MAP_PATH.relative_to(ROOT)}")
+    ZONES = load_zones()
     scans = load_scans()
     if SITE.exists():
         shutil.rmtree(SITE)

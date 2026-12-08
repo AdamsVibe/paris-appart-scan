@@ -1,0 +1,22 @@
+{
+  "zones": [
+    {
+      "id": "centre",
+      "titre": "Paris Centre",
+      "court": "Centre",
+      "arrondissements": [1, 2, 3, 4]
+    },
+    {
+      "id": "autour",
+      "titre": "Autour du centre",
+      "court": "Autour",
+      "arrondissements": [9, 10, 11, 13]
+    },
+    {
+      "id": "reste",
+      "titre": "Reste de Paris",
+      "court": "Reste",
+      "arrondissements": null
+    }
+  ]
+}

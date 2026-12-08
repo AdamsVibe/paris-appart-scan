@@ -247,7 +247,8 @@ h2 { font-size: 1.45rem; margin: 0 0 0.8rem; }
     "date go"
     "count go"
     "badges badges"
-    "resume resume";
+    "resume resume"
+    "zones zones";
   gap: 0.2rem 1rem;
   align-items: center;
   background: var(--paper);
@@ -255,21 +256,26 @@ h2 { font-size: 1.45rem; margin: 0 0 0.8rem; }
   border-radius: var(--radius);
   padding: 1rem 1.1rem;
   color: inherit;
-  text-decoration: none;
 }
 
 .scan-card:hover { border-color: var(--line-strong); }
 
-.scan-card time {
+.scan-date {
   grid-area: date;
+  margin: 0;
   font-family: var(--serif);
   font-size: 1.45rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
-.scan-count { grid-area: count; color: var(--muted); }
+.scan-date a { color: inherit; text-decoration: none; }
 
-.scan-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+.scan-date a:hover { text-decoration: underline; }
+
+.scan-count { grid-area: count; margin: 0; color: var(--muted); }
+
+.scan-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0 0; }
 
 .scan-resume {
   grid-area: resume;
@@ -281,6 +287,88 @@ h2 { font-size: 1.45rem; margin: 0 0 0.8rem; }
   grid-area: go;
   color: var(--accent);
   font-weight: 700;
+  text-decoration: none;
+}
+
+.scan-go:hover { text-decoration: underline; }
+
+.zone-counts {
+  grid-area: zones;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zone-counts a,
+.zone-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.zone-counts a:hover,
+.zone-jump a:hover { border-color: var(--accent); color: var(--accent); }
+
+.zones-panel {
+  display: grid;
+  grid-template-columns: minmax(11rem, 16rem) 1fr;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  margin-top: 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.carte { margin: 0; }
+
+.carte img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.zone-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.zone-legend h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.zone-legend p { margin: 0.15rem 0 0; color: var(--muted); }
+
+.zone-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.zone-block { scroll-margin-top: 1rem; }
+
+.zone-arr { margin: 0.2rem 0 0; color: var(--muted); }
+
+.zone-block h3 {
+  font-size: 1.15rem;
+  margin: 1.2rem 0 0.55rem;
 }
 
 .badge {
@@ -593,6 +681,11 @@ abbr { text-decoration: none; }
   .listings { min-width: 980px; }
 }
 
+@media (max-width: 700px) {
+  .zones-panel { grid-template-columns: 1fr; }
+  .carte { max-width: 16rem; }
+}
+
 @media (max-width: 420px) {
   .scan-card {
     grid-template-columns: 1fr;
@@ -601,6 +694,7 @@ abbr { text-decoration: none; }
       "count"
       "badges"
       "resume"
+      "zones"
       "go";
   }
 }
