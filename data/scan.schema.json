@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adamsvibe.github.io/paris-appart-scan/data/scan.schema.json",
+  "title": "Rapport de scan",
+  "description": "Un fichier data/scans/AAAA-MM-JJ.json. Le nom du fichier est la valeur de date. Le site ignore tout autre champ : un champ inconnu fait échouer la génération.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["date", "criteres", "sites_lus", "sites_non_lus", "annonces"],
+  "properties": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Date du scan, AAAA-MM-JJ. Identique au nom du fichier."
+    },
+    "criteres": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Critères réellement appliqués pour ce passage, en une phrase."
+    },
+    "sites_lus": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Sites ouverts pendant le scan."
+    },
+    "sites_non_lus": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Sites écartés, avec la raison entre parenthèses si utile."
+    },
+    "annonces": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/annonce" }
+    }
+  },
+  "$defs": {
+    "annonce": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["titre", "loyer", "surface_m2", "arrondissement", "emplacement", "vendeur", "meuble", "lien"],
+      "properties": {
+        "titre": { "type": "string", "minLength": 1 },
+        "loyer": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Loyer mensuel en euros, utilisé pour le tri et les filtres. Ne pas y ajouter un parking facturé à part."
+        },
+        "loyer_affiche": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Libellé affiché, tel que relevé. Ex. « 1 716 € CC » ou « 2 361 € (+120 € parking obligatoire) ». Si le champ est absent, le site formate loyer."
+        },
+        "surface_m2": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Surface en m², point décimal JSON (51.2), ou null si inconnue."
+        },
+        "arrondissement": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Numéro d'arrondissement, pas « 15e »."
+        },
+        "emplacement": { "type": "string" },
+        "vendeur": { "type": "string" },
+        "meuble": {
+          "enum": ["non meublé", "non précisé", "meublé"]
+        },
+        "lien": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        }
+      }
+    }
+  }
+}

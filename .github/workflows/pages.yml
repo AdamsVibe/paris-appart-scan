@@ -1,0 +1,51 @@
+# Publie le site statique sur GitHub Pages.
+# Le build (scripts/build.py) tourne aussi sur les pull requests, sans déployer.
+# Les liens sont relatifs : le même _site/ fonctionne en local et sous
+# https://adamsvibe.github.io/paris-appart-scan/
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Générer le site
+        run: python3 scripts/build.py
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Configurer Pages
+        uses: actions/configure-pages@v5
+      - name: Générer le site
+        run: python3 scripts/build.py
+      - name: Envoyer l'artefact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
