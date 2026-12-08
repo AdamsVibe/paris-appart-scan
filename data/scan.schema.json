@@ -88,6 +88,21 @@
           "type": ["integer", "null"],
           "minimum": 0,
           "description": "Nombre de chambres si connu. Omettre ou null si inconnu."
+        },
+        "date_publication": {
+          "anyOf": [
+            { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            { "type": "null" }
+          ],
+          "description": "Date de mise en ligne, AAAA-MM-JJ, ou null. Absente si inconnue."
+        },
+        "date_disponibilite": {
+          "anyOf": [
+            { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            { "type": "string", "const": "immédiate" },
+            { "type": "null" }
+          ],
+          "description": "Date de disponibilité, AAAA-MM-JJ, la valeur « immédiate », ou null. Absent si inconnue."
         }
       }
     }

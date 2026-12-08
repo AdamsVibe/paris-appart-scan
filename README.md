@@ -41,7 +41,9 @@ Le nom du fichier doit être exactement la date du champ `date`. Exemple pour le
       "emplacement": "rue Exemple",
       "vendeur": "Foncia",
       "meuble": "non meublé",
-      "lien": "https://exemple.fr/annonce"
+      "lien": "https://exemple.fr/annonce",
+      "date_publication": "2026-12-08",
+      "date_disponibilite": "immédiate"
     }
   ]
 }
@@ -65,6 +67,8 @@ Règles que le build vérifie (un JSON invalide fait échouer la génération et
 | `source` | facultatif. Portail d'origine, par ex. `SeLoger` |
 | `note` | facultatif. Précision affichée sous le titre (colocation, bail, etc.) |
 | `chambres` | facultatif. Entier, ou absent si le nombre est inconnu |
+| `date_publication` | facultatif. Date de mise en ligne, `AAAA-MM-JJ`, ou `null`. Absente ou nulle : « — » |
+| `date_disponibilite` | facultatif. Date de disponibilité, `AAAA-MM-JJ`, le texte `immédiate`, ou `null`. Absente ou nulle : « — » |
 | `resume` | facultatif, sur le rapport. Phrase affichée en tête de page (sites bloqués, doublons) |
 
 Aucun autre champ n'est accepté : une faute de frappe fait échouer le build au lieu d'être ignorée. Le schéma descriptif est dans [`data/scan.schema.json`](data/scan.schema.json). Le rapport du 8 décembre 2026 sert d'exemple complet : [`data/scans/2026-12-08.json`](data/scans/2026-12-08.json).

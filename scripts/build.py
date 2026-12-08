@@ -66,6 +66,8 @@ ANNONCE_KEYS = {
     "source",
     "note",
     "chambres",
+    "date_publication",
+    "date_disponibilite",
 }
 ANNONCE_REQUIRED = {
     "titre",
@@ -138,6 +140,31 @@ def arr_html(number: int) -> str:
     return f'<abbr title="{label} arrondissement">{pretty}</abbr>'
 
 
+def validate_date_field(annonce: dict, key: str, where: str, *, allow_immediate: bool) -> None:
+    if key not in annonce or annonce[key] is None:
+        return
+    value = annonce[key]
+    if allow_immediate and value == "immédiate":
+        return
+    if isinstance(value, str) and len(value) == 10 and value[4] == "-" and value[7] == "-":
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError:
+            parsed = None
+        if parsed is not None and parsed.isoformat() == value:
+            return
+    extra = ", ou « immédiate »" if allow_immediate else ""
+    raise ScanError(f"{where}.{key} : date AAAA-MM-JJ, null, ou omettre le champ{extra}")
+
+
+def date_valeur_html(value: object, *, allow_immediate: bool) -> str:
+    if value is None or value == "":
+        return "—"
+    if allow_immediate and value == "immédiate":
+        return "immédiate"
+    return f'<time datetime="{esc(value)}">{esc(date_court(str(value)))}</time>'
+
+
 def loyer_text(annonce: dict) -> str:
     shown = annonce.get("loyer_affiche")
     if isinstance(shown, str) and shown.strip():
@@ -197,6 +224,9 @@ def validate_annonce(annonce: object, where: str) -> dict:
             isinstance(chambres, bool) or not isinstance(chambres, int) or chambres < 0
         ):
             raise ScanError(f"{where}.chambres : entier ≥ 0, null, ou omettre le champ")
+
+    validate_date_field(annonce, "date_publication", where, allow_immediate=False)
+    validate_date_field(annonce, "date_disponibilite", where, allow_immediate=True)
 
     surface = annonce["surface_m2"]
     if surface is not None and (not is_number(surface) or surface <= 0):
@@ -300,6 +330,17 @@ def search_blob(annonce: dict) -> str:
         surface_label(annonce.get("surface_m2")),
         annonce.get("source") or "",
         annonce.get("note") or "",
+        date_court(annonce["date_publication"])
+        if isinstance(annonce.get("date_publication"), str)
+        and annonce["date_publication"] != "immédiate"
+        else (annonce.get("date_publication") or ""),
+        "immédiate"
+        if annonce.get("date_disponibilite") == "immédiate"
+        else (
+            date_court(annonce["date_disponibilite"])
+            if isinstance(annonce.get("date_disponibilite"), str)
+            else ""
+        ),
     ]
     chambres = annonce.get("chambres")
     if isinstance(chambres, int) and not isinstance(chambres, bool):
@@ -335,6 +376,14 @@ def annonce_row(annonce: dict, scan: dict, *, show_meuble: bool, show_scan: bool
         f'<td data-label="Surface" class="num">{esc(surface_label(annonce.get("surface_m2")))}</td>'
     )
     cells.append(f'<td data-label="Arrondissement">{arr_html(annonce["arrondissement"])}</td>')
+    cells.append(
+        '<td data-label="Mise en ligne" class="date">'
+        f'{date_valeur_html(annonce.get("date_publication"), allow_immediate=False)}</td>'
+    )
+    cells.append(
+        '<td data-label="Disponible" class="date">'
+        f'{date_valeur_html(annonce.get("date_disponibilite"), allow_immediate=True)}</td>'
+    )
     if show_meuble:
         cells.append(f'<td data-label="Ameublement">{badge(annonce["meuble"])}</td>')
     emplacement = annonce.get("emplacement") or "non précisé"
@@ -369,7 +418,7 @@ def annonce_row(annonce: dict, scan: dict, *, show_meuble: bool, show_scan: bool
 
 
 def table(rows: list[str], *, caption: str, show_meuble: bool, show_scan: bool) -> str:
-    heads = ["Titre", "Loyer", "Surface", "Arr."]
+    heads = ["Titre", "Loyer", "Surface", "Arr.", "Mise en ligne", "Disponible"]
     if show_meuble:
         heads.append("Ameublement")
     heads.extend(["Emplacement", "Vendeur"])

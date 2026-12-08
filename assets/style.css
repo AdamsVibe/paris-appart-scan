@@ -502,7 +502,8 @@ input[type="checkbox"] {
   max-width: 44rem;
 }
 
-.listings .num {
+.listings .num,
+.listings .date {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -567,7 +568,7 @@ abbr { text-decoration: none; }
 
   .listings td {
     display: grid;
-    grid-template-columns: 7.5rem 1fr;
+    grid-template-columns: 8.5rem 1fr;
     gap: 0.5rem;
     align-items: baseline;
     padding: 0.38rem 0;
@@ -583,12 +584,13 @@ abbr { text-decoration: none; }
     text-transform: uppercase;
   }
 
-  .listings .num { white-space: normal; }
+  .listings .num,
+  .listings .date { white-space: normal; }
 }
 
 @media (min-width: 801px) {
   .wrap { width: min(100% - 3rem, var(--max)); }
-  .listings { min-width: 860px; }
+  .listings { min-width: 980px; }
 }
 
 @media (max-width: 420px) {
