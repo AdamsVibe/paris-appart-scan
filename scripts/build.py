@@ -51,7 +51,8 @@ MEUBLE_PLURAL = {
     "meublé": ("meublé", "meublés"),
 }
 
-SCAN_KEYS = {"date", "criteres", "sites_lus", "sites_non_lus", "annonces"}
+SCAN_REQUIRED = {"date", "criteres", "sites_lus", "sites_non_lus", "annonces"}
+SCAN_KEYS = SCAN_REQUIRED | {"resume"}
 ANNONCE_KEYS = {
     "titre",
     "loyer",
@@ -62,8 +63,20 @@ ANNONCE_KEYS = {
     "vendeur",
     "meuble",
     "lien",
+    "source",
+    "note",
+    "chambres",
 }
-ANNONCE_REQUIRED = ANNONCE_KEYS - {"loyer_affiche"}
+ANNONCE_REQUIRED = {
+    "titre",
+    "loyer",
+    "surface_m2",
+    "arrondissement",
+    "emplacement",
+    "vendeur",
+    "meuble",
+    "lien",
+}
 
 
 class ScanError(Exception):
@@ -171,6 +184,20 @@ def validate_annonce(annonce: object, where: str) -> dict:
         if not isinstance(shown, str) or not shown.strip():
             raise ScanError(f"{where}.loyer_affiche : texte non vide, ou omettre le champ")
 
+    for key in ("source", "note"):
+        if key not in annonce:
+            continue
+        shown = annonce[key]
+        if not isinstance(shown, str) or not shown.strip():
+            raise ScanError(f"{where}.{key} : texte non vide, ou omettre le champ")
+
+    if "chambres" in annonce:
+        chambres = annonce["chambres"]
+        if chambres is not None and (
+            isinstance(chambres, bool) or not isinstance(chambres, int) or chambres < 0
+        ):
+            raise ScanError(f"{where}.chambres : entier ≥ 0, null, ou omettre le champ")
+
     surface = annonce["surface_m2"]
     if surface is not None and (not is_number(surface) or surface <= 0):
         raise ScanError(
@@ -202,7 +229,7 @@ def validate_scan(data: object, path: Path) -> dict:
     where = path.name
     if not isinstance(data, dict):
         raise ScanError(f"{where} : la racine doit être un objet JSON")
-    require_keys(data, SCAN_KEYS, SCAN_KEYS, where)
+    require_keys(data, SCAN_REQUIRED, SCAN_KEYS, where)
 
     raw_date = data["date"]
     if not isinstance(raw_date, str):
@@ -220,6 +247,11 @@ def validate_scan(data: object, path: Path) -> dict:
 
     if not isinstance(data["criteres"], str) or not data["criteres"].strip():
         raise ScanError(f"{where}.criteres : texte obligatoire")
+
+    if "resume" in data:
+        resume = data["resume"]
+        if not isinstance(resume, str) or not resume.strip():
+            raise ScanError(f"{where}.resume : texte non vide, ou omettre le champ")
 
     for key in ("sites_lus", "sites_non_lus"):
         sites = data[key]
@@ -266,12 +298,38 @@ def search_blob(annonce: dict) -> str:
         arr_label(annonce["arrondissement"]),
         loyer_text(annonce),
         surface_label(annonce.get("surface_m2")),
+        annonce.get("source") or "",
+        annonce.get("note") or "",
     ]
+    chambres = annonce.get("chambres")
+    if isinstance(chambres, int) and not isinstance(chambres, bool):
+        parts.append(n_label(chambres, "chambre", "chambres"))
     return norm(" ".join(parts))
 
 
+def titre_html(annonce: dict) -> str:
+    extra = []
+    chambres = annonce.get("chambres")
+    if isinstance(chambres, int) and not isinstance(chambres, bool):
+        extra.append(esc(n_label(chambres, "chambre", "chambres")))
+    note = annonce.get("note")
+    if isinstance(note, str) and note.strip():
+        extra.append(esc(note.strip()))
+    detail = f'<span class="meta-ligne">{" · ".join(extra)}</span>' if extra else ""
+    return f'{esc(annonce["titre"])}{detail}'
+
+
+def vendeur_html(annonce: dict) -> str:
+    vendeur = annonce.get("vendeur") or "non précisé"
+    html_vendeur = esc(vendeur)
+    source = annonce.get("source")
+    if isinstance(source, str) and source.strip():
+        html_vendeur += f' <span class="source">{esc(source.strip())}</span>'
+    return html_vendeur
+
+
 def annonce_row(annonce: dict, scan: dict, *, show_meuble: bool, show_scan: bool, depth: int) -> str:
-    cells = [f'<th scope="row">{esc(annonce["titre"])}</th>']
+    cells = [f'<th scope="row">{titre_html(annonce)}</th>']
     cells.append(f'<td data-label="Loyer" class="num">{esc(loyer_text(annonce))}</td>')
     cells.append(
         f'<td data-label="Surface" class="num">{esc(surface_label(annonce.get("surface_m2")))}</td>'
@@ -280,9 +338,8 @@ def annonce_row(annonce: dict, scan: dict, *, show_meuble: bool, show_scan: bool
     if show_meuble:
         cells.append(f'<td data-label="Ameublement">{badge(annonce["meuble"])}</td>')
     emplacement = annonce.get("emplacement") or "non précisé"
-    vendeur = annonce.get("vendeur") or "non précisé"
     cells.append(f'<td data-label="Emplacement">{esc(emplacement)}</td>')
-    cells.append(f'<td data-label="Vendeur">{esc(vendeur)}</td>')
+    cells.append(f'<td data-label="Vendeur">{vendeur_html(annonce)}</td>')
     if show_scan:
         href = root_href(depth, f"scans/{scan['date']}/")
         cells.append(
@@ -426,12 +483,19 @@ def render_home(scans: list[dict]) -> str:
         items = []
         for scan in scans:
             count = len(scan["annonces"])
+            resume = scan.get("resume")
+            resume_html = (
+                f'<span class="scan-resume">{esc(resume)}</span>'
+                if isinstance(resume, str) and resume.strip()
+                else ""
+            )
             items.append(
                 "<li>"
                 f'<a class="scan-card" href="scans/{scan["date"]}/">'
                 f'<time datetime="{scan["date"]}">{esc(date_fr(scan["date"]))}</time>'
                 f'<span class="scan-count">{esc(n_label(count, "annonce", "annonces"))}</span>'
                 f'<span class="scan-badges">{badges_html(scan["annonces"])}</span>'
+                f"{resume_html}"
                 '<span class="scan-go">Voir le rapport</span>'
                 "</a></li>"
             )
@@ -480,6 +544,12 @@ def render_scan(scan: dict) -> str:
 
     sites_lus = "".join(f"<li>{esc(site)}</li>" for site in scan["sites_lus"]) or "<li>Aucun</li>"
     sites_non = "".join(f"<li>{esc(site)}</li>" for site in scan["sites_non_lus"]) or "<li>Aucun</li>"
+    resume = scan.get("resume")
+    resume_html = (
+        f'<p class="resume">{esc(resume)}</p>'
+        if isinstance(resume, str) and resume.strip()
+        else ""
+    )
 
     sections = []
     for key in MEUBLES:
@@ -515,6 +585,7 @@ def render_scan(scan: dict) -> str:
       <p class="kicker">Rapport de scan</p>
       <h1>Scan du {esc(when)}</h1>
       <p class="lede">{esc(n_label(len(annonces), "annonce", "annonces"))}. {esc(fourchette)}</p>
+      {resume_html}
       <p class="scan-badges">{badges_html(annonces)}</p>
       <p class="hero-actions"><a class="button button-ghost" href="../../annonces/?scan={scan["date"]}">Filtrer ces annonces</a></p>
     </header>

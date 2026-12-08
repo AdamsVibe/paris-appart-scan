@@ -23,7 +23,7 @@ Déposer un fichier :
 data/scans/AAAA-MM-JJ.json
 ```
 
-Le nom du fichier doit être exactement la date du champ `date`. Exemple pour le 10 décembre 2026 : `data/scans/2026-12-10.json`.
+Le nom du fichier doit être exactement la date du champ `date`. Exemple pour le 10 décembre 2026 : `data/scans/2026-12-10.json`. Un jour = un fichier : un second passage le même jour s'ajoute dans ce JSON, les annonces déjà présentes restent. Le site refuse deux fichiers pour la même date.
 
 ```json
 {
@@ -62,6 +62,10 @@ Règles que le build vérifie (un JSON invalide fait échouer la génération et
 | `emplacement`, `vendeur` | textes |
 | `meuble` | exactement `non meublé`, `non précisé` ou `meublé` |
 | `lien` | URL `https://` |
+| `source` | facultatif. Portail d'origine, par ex. `SeLoger` |
+| `note` | facultatif. Précision affichée sous le titre (colocation, bail, etc.) |
+| `chambres` | facultatif. Entier, ou absent si le nombre est inconnu |
+| `resume` | facultatif, sur le rapport. Phrase affichée en tête de page (sites bloqués, doublons) |
 
 Aucun autre champ n'est accepté : une faute de frappe fait échouer le build au lieu d'être ignorée. Le schéma descriptif est dans [`data/scan.schema.json`](data/scan.schema.json). Le rapport du 8 décembre 2026 sert d'exemple complet : [`data/scans/2026-12-08.json`](data/scans/2026-12-08.json).
 

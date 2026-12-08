@@ -27,6 +27,11 @@
       "items": { "type": "string", "minLength": 1 },
       "description": "Sites écartés, avec la raison entre parenthèses si utile."
     },
+    "resume": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Résumé affiché en tête du rapport. Facultatif. Un second passage le même jour reste dans ce fichier."
+    },
     "annonces": {
       "type": "array",
       "items": { "$ref": "#/$defs/annonce" }
@@ -68,6 +73,21 @@
         "lien": {
           "type": "string",
           "pattern": "^https://\\S+$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portail d'où vient la fiche, par ex. SeLoger, PAP, Bien'ici. Facultatif."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Précision libre, par ex. colocation ou bail code civil. Facultatif."
+        },
+        "chambres": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Nombre de chambres si connu. Omettre ou null si inconnu."
         }
       }
     }
