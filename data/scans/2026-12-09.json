@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-09",
+  "criteres": "location, 3 pièces / 2 chambres, max 2 500 €/mois charges comprises, Paris intra-muros, arrondissements 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19 et 20. Uniquement les annonces absentes des scans précédents et publiées depuis le 8 décembre 2026.",
+  "resume": "6 nouvelles annonces publiées le 8 décembre 2026. SeLoger, Leboncoin, PAP et Logic-Immo n'ont pas pu être chargés (anti-bot).",
+  "sites_lus": [
+    "Bien'ici",
+    "Foncia",
+    "Century 21",
+    "Orpi",
+    "LeSiteImmo",
+    "Lodgis",
+    "Paris Attitude"
+  ],
+  "sites_non_lus": [
+    "SeLoger (anti-bot)",
+    "Leboncoin (bloqué)",
+    "PAP (Cloudflare)",
+    "Logic-Immo (anti-bot)"
+  ],
+  "annonces": [
+    {
+      "titre": "Rue de Charenton - location 3 pièces - PARIS 12",
+      "loyer": 1850,
+      "loyer_affiche": "1 850 € (dont 106,71 € parking)",
+      "surface_m2": 58.48,
+      "arrondissement": 12,
+      "emplacement": "rue de Charenton, métro Daumesnil",
+      "vendeur": "Laforêt PARIS 12 GARE DE LYON",
+      "meuble": "non meublé",
+      "lien": "https://www.bienici.com/annonce/location/paris-12e/appartement/3pieces/laforet-immo-facile-53059631",
+      "source": "Bien'ici",
+      "chambres": 2,
+      "date_disponibilite": "immédiate",
+      "note": "Loué vide. Le loyer affiché de 1 850 € comprend 1 643,29 € appartement + cave, 106,71 € parking et 100 € de charges."
+    },
+    {
+      "titre": "T3 neuf, tour Wood Up",
+      "loyer": 1576,
+      "loyer_affiche": "1 576 €",
+      "surface_m2": 60.6,
+      "arrondissement": 13,
+      "emplacement": "Patay-Masséna / Paris Rive Gauche, tour Wood Up",
+      "vendeur": "YFR",
+      "meuble": "non meublé",
+      "lien": "https://www.bienici.com/annonce/location/paris-13e/appartement/3pieces/mgc-ancien-P141125-8805-24725",
+      "source": "Bien'ici",
+      "chambres": 2,
+      "note": "Bail code civil : résidence secondaire ou logement de fonction uniquement."
+    },
+    {
+      "titre": "T3 neuf, tour Wood Up, 72 m²",
+      "loyer": 1874,
+      "loyer_affiche": "1 874 €",
+      "surface_m2": 72.1,
+      "arrondissement": 13,
+      "emplacement": "Patay-Masséna / Paris Rive Gauche, tour Wood Up",
+      "vendeur": "YFR",
+      "meuble": "non meublé",
+      "lien": "https://www.bienici.com/annonce/location/paris-13e/appartement/3pieces/mgc-ancien-P141073-6417-72468",
+      "source": "Bien'ici",
+      "chambres": 2,
+      "note": "Bail code civil : résidence secondaire ou logement de fonction uniquement. Autre lot de la même résidence."
+    },
+    {
+      "titre": "Appartement meublé 3 pièces, métro Richard Lenoir",
+      "loyer": 1860.87,
+      "loyer_affiche": "1 860,87 € CC",
+      "surface_m2": 56.6,
+      "arrondissement": 11,
+      "emplacement": "52 bd Richard Lenoir / 25 rue du Chemin Vert, métro Richard Lenoir",
+      "vendeur": "Foncia",
+      "meuble": "meublé",
+      "lien": "https://www.foncia.com/location/paris-75011/appartement-meuble/331710826.htm",
+      "source": "Foncia",
+      "chambres": 2,
+      "date_disponibilite": "immédiate"
+    },
+    {
+      "titre": "Appartement 3 pièces meublé avec balcon et cave",
+      "loyer": 1831,
+      "loyer_affiche": "1 831 €",
+      "surface_m2": 57.23,
+      "arrondissement": 12,
+      "emplacement": "Bel-Air Nord",
+      "vendeur": "ERA 12 EME AVENUE",
+      "meuble": "meublé",
+      "lien": "https://www.bienici.com/annonce/location/paris-12e/appartement/3pieces/era-2-61818951",
+      "source": "Bien'ici",
+      "chambres": 2
+    },
+    {
+      "titre": "Appartement 3 pièces, rue Cavendish",
+      "loyer": 2095,
+      "loyer_affiche": "2 095 €",
+      "surface_m2": 59,
+      "arrondissement": 19,
+      "emplacement": "rue Cavendish, métro Laumière",
+      "vendeur": "Foncière Italie",
+      "meuble": "meublé",
+      "lien": "https://www.bienici.com/annonce/location/paris-19e/appartement/3pieces/ag752852-565795391",
+      "source": "Bien'ici",
+      "chambres": 2
+    }
+  ]
+}
